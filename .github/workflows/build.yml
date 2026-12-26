@@ -1,0 +1,22 @@
+name: Compilar IPA
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar sin firma
+        run: |
+          PROJ=$(find . -type d -name FlipperX.xcodeproj | head -1)
+          test -n "$PROJ" || { echo "No se ha subido FlipperX.xcodeproj"; exit 1; }
+          xcodebuild -project "$PROJ" -target FlipperX -configuration Release \
+            -sdk iphoneos SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build
+      - name: Empaquetar IPA
+        run: |
+          mkdir Payload
+          cp -R build/Release-iphoneos/FlipperX.app Payload/
+          zip -r FlipperX.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlipperX-ipa
+          path: FlipperX.ipa
